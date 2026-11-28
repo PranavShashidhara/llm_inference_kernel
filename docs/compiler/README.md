@@ -51,3 +51,11 @@ Useful flags in the tutorial binary: `-emit=ast`, `-emit=mlir`,
 `-emit=mlir-affine`, `-emit=mlir-llvm`, `-emit=llvm`, `-emit=jit`,
 `-opt` (enable optimizations).
 
+
+## Syncing files from the remote machine
+
+Dry run first (`-n`); drop `-n` to actually copy. Replace `<REMOTE_IP>` with the host's address.
+
+```bash
+rsync -avn --exclude .git --exclude 'venv/' --exclude '.venv/' --exclude '__pycache__/' pranav@<REMOTE_IP>:~/llm_kernel_inference/ /home/pranavv1/src/llm_inference_kernel/
+```
