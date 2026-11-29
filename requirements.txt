@@ -1,0 +1,13 @@
+# tinyinfer (RTX 2080 Ti, sm_75) -- install with: pip install -r requirements.txt
+# CUDA 12.6 wheels: supports Turing and works with driver 580 (CUDA 13.0).
+--extra-index-url https://download.pytorch.org/whl/cu126
+
+torch
+transformers
+accelerate   # needed by transformers for device_map="cuda"
+safetensors
+huggingface_hub
+numpy
+pytest
+ninja   # required for JIT-building the CUDA kernels
+ 
