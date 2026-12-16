@@ -3,7 +3,7 @@
 A from-scratch, single-GPU LLM inference engine with hand-written **CUDA** kernels, built to understand how vLLM works and to benchmark against it. Targets an **RTX 2080 Ti (Turing, sm_75, 11 GB)**.
 
 > `tinyinfer` is a placeholder name. Rename as you like.
-> Work in progress. The reference model and the first kernels are written but not yet benchmarked on the GPU. Sections marked "planned" are not implemented yet.
+> Work in progress. The kernels and engine are written; the accuracy eval and baseline comparison still have to be run on the GPU.
 
 ## What this is
 
@@ -11,7 +11,7 @@ A from-scratch, single-GPU LLM inference engine with hand-written **CUDA** kerne
 - First model: Qwen3-1.7B (about 3.4 GB of weights).
 - Contiguous, preallocated KV cache and an existing attention kernel. Custom kernels replace PyTorch ops one at a time: RMSNorm, QK-norm, RoPE, KV cache write, SwiGLU, greedy sampling.
 - Benchmarked against HF eager and vLLM on the same model and workload.
-- The MLP sits behind a small interface (planned: `layers/mlp.py`, `DenseMLP` first), so the MLP block can be swapped later without touching attention, KV cache or the runner.
+- The MLP sits behind a small interface (`layers/mlp.py`, `DenseMLP`), so the MLP block can be swapped later without touching attention, KV cache or the runner.
 
 ## What this is not
 
@@ -36,9 +36,9 @@ Rough batch-1 decode ceiling: about 616 GB/s divided by weight bytes per token, 
 |---|---|
 | M0 Reference forward, HF parity, fp16 range check | done (`tests/test_hf_parity.py`: logits relL2 2-3e-3 vs HF fp16, no top-1 flips outside ties, generation identical on 4 prompts; peak \|x\| 12568 = 19% of fp16 max) |
 | M1 Decode kernels | in progress (`rmsnorm`, `rope`, `swiglu`, `GEMM`, `gemv`, `argmax`, `kv_write` written and matching the reference; attention decode and prefill written and matching the reference, full forward 1.07x vs the PyTorch reference, see [docs/attention.md](docs/attention.md); GEMM at 0.67-0.91x of cuBLAS, see [docs/gemm_tuning.md](docs/gemm_tuning.md)) |
-| M2 Dense engine, batch size 1 | not started |
-| M3 Baseline comparison (sm_75) | not started |
-| M4 Write-up | not started |
+| M2 Dense engine, batch size 1 | written (`tinyinfer.engine`), tested on CPU with a tiny model; not yet run on the GPU |
+| M3 Baseline comparison (sm_75) | scripts written (`bench/`), not yet run; vLLM runner untested |
+| M4 Write-up | draft in [docs/writeup.md](docs/writeup.md) |
 
 ## Requirements
 
@@ -63,40 +63,45 @@ No separate build step: each `csrc/*.cu` file is compiled the first time it is u
 
 ## Quick start
 
-Run from `python/`. Kernel tests are plain scripts that check against PyTorch and print timings:
-
 ```bash
+# generate
 cd python
-python ../tests/test_rmsnorm.py
-python ../tests/test_gemm.py        # also prints TFLOPS vs cuBLAS
+python -m tinyinfer.engine --model ../models/Qwen3-1.7B --prompt "Hello" --max-tokens 64   # add --chat for a chat prompt
+cd ..
 
-# Custom kernels vs the PyTorch reference, layer by layer, with a per-kernel profile.
-# --use picks which ops come from csrc/ (default: every op whose .cu exists).
-python -m tinyinfer.models.qwen3_custom models/Qwen3-1.7B --use gemm --profile
+# tests: engine (no GPU needed), then each kernel (GPU; plain scripts that check against PyTorch)
+pytest tests/test_engine.py
+python tests/test_rmsnorm.py
+python tests/test_gemm.py                        # also prints TFLOPS vs cuBLAS
+
+# full model: Hugging Face vs reference, then reference vs custom kernels
+python tests/test_hf_parity.py models/Qwen3-1.7B
+python tests/check_custom.py models/Qwen3-1.7B
 ```
 
-Planned: Hugging Face logits parity test and `python -m tinyinfer.engine` for generation.
-
-## Benchmarks (planned)
+## Accuracy eval and benchmarks
 
 ```bash
-python bench/kernel_bench.py
-python bench/e2e_bench.py --model Qwen/Qwen3-1.7B --dtype fp16 --batch-sizes 1 4 16
-python bench/run_hf.py    --model Qwen/Qwen3-1.7B --dtype fp16
-python bench/run_vllm.py  --model Qwen/Qwen3-1.7B --dtype fp16
+pip install datasets                             # for the default WikiText-2 and ARC-Easy sets
+python bench/accuracy_eval.py --model models/Qwen3-1.7B --backends hf ref engine   # run this first
+python bench/e2e_bench.py --model models/Qwen3-1.7B
+python bench/run_hf.py    --model models/Qwen3-1.7B
+python bench/run_vllm.py  --model models/Qwen3-1.7B                                # needs vllm
+python bench/profile_custom.py models/Qwen3-1.7B --profile --bench-decode 128
 ```
 
-Reported: decode tokens/s and percent of 616 GB/s (batch 1), time to first token, and throughput across batch sizes. Every result records the GPU, driver, CUDA and library versions, commit hash and command line. Baseline versions, flags and any sm_75 patches are written down.
+The three end-to-end scripts report time to first token and decode tokens/s at batch 1, and record the GPU,
+driver, CUDA and library versions, commit hash and command line in `bench/results.jsonl`.
 
 ## Repository layout
 
 ```
-python/tinyinfer/models/  qwen3_ref.py (PyTorch reference), qwen3_custom.py (routes ops to csrc/)
-csrc/                     CUDA kernels (rmsnorm.cu, GEMM.cu), each a PyTorch extension
-tests/                    per-kernel correctness tests and benchmarks
+python/tinyinfer/         engine.py, ops.py (PyTorch or CUDA per op), layers/mlp.py, models/
+csrc/                     CUDA kernels, each a PyTorch extension
+tests/                    kernel, engine and full-model checks
+bench/                    accuracy eval, end-to-end benchmarks, baseline runners, profiler
 src/practice.py           scratch practice file
-docs/                     study notes and kernel write-ups
-(planned) bench/          kernel and end-to-end benchmarks, baseline runners
+docs/                     study notes, kernel write-ups, writeup.md
 (planned) LEARNING_LOG.md predictions and surprises per section
 ```
 

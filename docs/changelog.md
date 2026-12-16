@@ -1,4 +1,16 @@
-# Change log (working session, 2026-12-15)
+# Change log
+
+## 2026-12-16: engine, eval and baselines (CPU only, nothing run on the GPU)
+
+- New: `tinyinfer/engine.py`, `tinyinfer/ops.py` (op registry, moved out of `qwen3_custom.py`), `layers/mlp.py`.
+- `qwen3_custom.py` is now only the model. Its CLI moved to `tests/check_custom.py` and `bench/profile_custom.py`,
+  so the `python -m tinyinfer.models.qwen3_custom` commands below no longer apply.
+- New: `bench/accuracy_eval.py`, `e2e_bench.py`, `run_hf.py`, `run_vllm.py`, `tests/test_engine.py`.
+- `forward(last_only=True)` skips the LM head for all but the last position.
+- The config loader also accepts `rope_theta` nested in `rope_parameters` (transformers 5).
+- On the GPU, run first: `python tests/check_custom.py models/Qwen3-1.7B`, then `bench/accuracy_eval.py`.
+
+# Previous session, 2026-12-15
 
 Status key: **verified** = ran on the RTX 2080 Ti and matched the reference; **compile-checked** = builds for
 sm_75 with no spills, not yet run on the GPU (this machine has no GPU); **reverted** = tried, measured, undone.
