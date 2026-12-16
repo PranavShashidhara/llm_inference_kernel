@@ -1,0 +1,12 @@
+hf      perplexity 24.0086 (8192 tokens)   accuracy 0.710 (100 questions)
+ref     perplexity 24.0044 (8192 tokens)   accuracy 0.710 (100 questions)
+  op rmsnorm  -> CUDA kernel (csrc/rmsnorm.cu)
+  op rope     -> CUDA kernel (csrc/rope.cu)
+  op swiglu   -> CUDA kernel (csrc/swiglu.cu)
+  op gemm     -> CUDA kernel (csrc/GEMM.cu)
+  op gemv     -> CUDA kernel (csrc/gemv.cu)
+  op argmax   -> CUDA kernel (csrc/argmax.cu)
+  op kv_write -> CUDA kernel (csrc/kv_write.cu)
+  op attention -> CUDA kernel (csrc/attention.cu)
+engine  perplexity 24.0084 (8192 tokens)   accuracy 0.700 (100 questions)
+PASS

@@ -1,8 +1,9 @@
 # tinyinfer on an RTX 2080 Ti: write-up (draft)
 
-**Draft.** The kernel numbers below were measured on the 2080 Ti on 2026-12-15, before the accuracy eval existed.
-Per the correctness policy, treat them as provisional until `bench/accuracy_eval.py` passes on the GPU.
-No baseline comparison has been run yet.
+Measured on an RTX 2080 Ti (driver 580.196.07, PyTorch 2.15.0+cu132, CUDA 13.2, transformers 5.24.1) on
+2026-12-16. The accuracy eval passed. The only baseline so far is Hugging Face eager; vLLM has not been run.
+The code on the GPU box was copied with `rsync`, so the result records say `commit: unknown`; it was the
+`m4-writeup` code (`4e32b5f`).
 
 ## What was built
 
@@ -16,9 +17,20 @@ reference used as the oracle. The MLP sits behind `layers/mlp.py`.
 - fp16 range: peak |x| 12568, 19% of the fp16 maximum.
 - Custom kernels match the reference per op. In the full model one greedy run diverged at a near tie
   (top-2 logit gap 1.6e-2).
-- Accuracy eval (perplexity, ARC-Easy subset): **not yet run**.
+
+Accuracy eval (`bench/accuracy_eval.py`, 8192 tokens of WikiText-2, 100 ARC-Easy questions):
+
+| Implementation | Perplexity | Accuracy |
+|---|---|---|
+| HF eager | 24.0086 | 0.710 |
+| PyTorch reference | 24.0044 | 0.710 |
+| tinyinfer (CUDA kernels) | 24.0084 | 0.700 |
+
+The one-question accuracy difference is within the eval's 0.02 limit.
 
 ## Kernel results
+
+From the 2026-12-15 kernel session ([changelog.md](changelog.md)).
 
 | Measure | Result |
 |---|---|
@@ -40,17 +52,24 @@ RMSNorm (about 0.37 ms/token), many tiny PyTorch kernels and the short prompt pr
 - Asking for 2 blocks/SM by shrinking the GEMM K-tile made it slower (+4.8%), despite the occupancy argument.
 - Rebuilding the RoPE table in every layer cost about 1.9 ms/token; building it once per forward fixed it.
 
-## Versus baselines (to be filled in)
+## Versus Hugging Face eager
 
-`bench/e2e_bench.py`, `bench/run_hf.py` and `bench/run_vllm.py` share one workload and timing method and append
-to `bench/results.jsonl`.
+Batch 1, greedy, 128 new tokens, fixed random prompts, median of 5 runs (`bench/results.jsonl`).
 
-| Backend | Prompt length | TTFT (ms) | Decode (tok/s) |
-|---|---|---|---|
-| tinyinfer | | not measured | not measured |
-| HF eager | | not measured | not measured |
-| vLLM | | not measured | not measured |
+| Prompt tokens | TTFT HF (ms) | TTFT tinyinfer (ms) | Decode HF (tok/s) | Decode tinyinfer (tok/s) | Decode speedup |
+|---|---|---|---|---|---|
+| 32 | 36.9 | 25.4 | 29.3 | 132.6 | 4.5x |
+| 512 | 58.9 | 47.4 | 29.2 | 130.5 | 4.5x |
+| 2048 | 257.1 | 183.8 | 29.2 | 123.0 | 4.2x |
+
+tinyinfer reaches 69-74% of the 179 tok/s bandwidth ceiling. HF was run three times; decode agreed within 1%,
+while its 512-token TTFT varied from 53 to 64 ms, so the TTFT gap at that length is less certain.
+
+**Reading this fairly:** HF eager with its default cache is the floor, not an optimized server. These numbers
+do not say how tinyinfer compares with vLLM.
+
+vLLM was not run: the machine's disk did not have room to install it.
 
 ## Still to add
 
-Baseline table and versions, the explanation of the gaps, roofline and timeline figures (needs `ncu` and `nsys`).
+A vLLM baseline, an explanation of the gap to it, and roofline and timeline figures (needs `ncu` and `nsys`).

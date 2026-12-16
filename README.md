@@ -3,7 +3,7 @@
 A from-scratch, single-GPU LLM inference engine with hand-written **CUDA** kernels, built to understand how vLLM works and to benchmark against it. Targets an **RTX 2080 Ti (Turing, sm_75, 11 GB)**.
 
 > `tinyinfer` is a placeholder name. Rename as you like.
-> Work in progress. The kernels and engine are written; the accuracy eval and baseline comparison still have to be run on the GPU.
+> The engine runs on the 2080 Ti: about 130 tok/s decode, 4.5x Hugging Face eager. The vLLM comparison has not been run.
 
 ## What this is
 
@@ -35,10 +35,10 @@ Rough batch-1 decode ceiling: about 616 GB/s divided by weight bytes per token, 
 | Milestone | Status |
 |---|---|
 | M0 Reference forward, HF parity, fp16 range check | done (`tests/test_hf_parity.py`: logits relL2 2-3e-3 vs HF fp16, no top-1 flips outside ties, generation identical on 4 prompts; peak \|x\| 12568 = 19% of fp16 max) |
-| M1 Decode kernels | in progress (`rmsnorm`, `rope`, `swiglu`, `GEMM`, `gemv`, `argmax`, `kv_write` written and matching the reference; attention decode and prefill written and matching the reference, full forward 1.07x vs the PyTorch reference, see [docs/attention.md](docs/attention.md); GEMM at 0.67-0.91x of cuBLAS, see [docs/gemm_tuning.md](docs/gemm_tuning.md)) |
-| M2 Dense engine, batch size 1 | written (`tinyinfer.engine`), tested on CPU with a tiny model; not yet run on the GPU |
-| M3 Baseline comparison (sm_75) | scripts written (`bench/`), not yet run; vLLM runner untested |
-| M4 Write-up | draft in [docs/writeup.md](docs/writeup.md) |
+| M1 Decode kernels | done (`rmsnorm`, `rope`, `swiglu`, `GEMM`, `gemv`, `argmax`, `kv_write` written and matching the reference; attention decode and prefill written and matching the reference, full forward 1.19x vs the PyTorch reference, see [docs/attention.md](docs/attention.md); GEMM at 0.67-0.91x of cuBLAS, see [docs/gemm_tuning.md](docs/gemm_tuning.md)) |
+| M2 Dense engine, batch size 1 | done; passes the accuracy eval on the GPU |
+| M3 Baseline comparison (sm_75) | HF eager done; vLLM not run (disk space) |
+| M4 Write-up | [docs/writeup.md](docs/writeup.md), without the vLLM comparison and figures |
 
 ## Requirements
 
