@@ -97,6 +97,19 @@ class Qwen3Ref:
         subclass can swap in a custom GEMM."""
         return x @ weight.T
 
+    def _update_cache(self, i: int, k: torch.Tensor, v: torch.Tensor, cache: dict):
+        """Append this call's k, v to layer i's cache and return the full [total_len, kv_heads,
+        head_dim] tensors. Simple growing cache; a subclass can swap in a preallocated one."""
+        if i in cache:
+            k = torch.cat([cache[i][0], k], dim=0)
+            v = torch.cat([cache[i][1], v], dim=0)
+        cache[i] = (k, v)
+        return k, v
+
+    def _sample(self, logits: torch.Tensor) -> int:
+        """Greedy pick from one row of logits."""
+        return int(logits.argmax())
+
     def _attention(self, i: int, h: torch.Tensor, positions: torch.Tensor, cache: dict | None):
         c, w = self.cfg, self.w
         p = f"model.layers.{i}.self_attn."
@@ -112,11 +125,8 @@ class Qwen3Ref:
         cos, sin = rope_cos_sin(positions, c.head_dim, c.rope_theta)
         q, k = apply_rope(q, cos, sin), apply_rope(k, cos, sin)
 
-        if cache is not None:  # simple growing KV cache: [total_len, kv_heads, head_dim]
-            if i in cache:
-                k = torch.cat([cache[i][0], k], dim=0)
-                v = torch.cat([cache[i][1], v], dim=0)
-            cache[i] = (k, v)
+        if cache is not None:
+            k, v = self._update_cache(i, k, v, cache)
 
         T = k.shape[0]
         group = c.num_attention_heads // c.num_key_value_heads
@@ -178,7 +188,7 @@ class Qwen3Ref:
         out: list[int] = []
         logits = self.forward(input_ids, cache=cache)
         for _ in range(max_new_tokens):
-            nxt = int(logits[-1].argmax())
+            nxt = self._sample(logits[-1])
             out.append(nxt)
             if eos_id is not None and nxt == eos_id:
                 break
