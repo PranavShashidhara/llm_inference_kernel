@@ -8,7 +8,7 @@ import sys
 import torch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../python"))
-from tinyinfer.models.qwen3_custom import TORCH_OPS, build_ops  # noqa: E402
+from tinyinfer.ops import TORCH_OPS, build_ops  # noqa: E402
 
 swiglu = build_ops({"swiglu"})["swiglu"]
 assert swiglu is not TORCH_OPS["swiglu"], "CUDA kernel did not load"

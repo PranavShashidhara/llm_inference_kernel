@@ -9,7 +9,7 @@ import torch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../python"))
 from tinyinfer.models import qwen3_ref  # noqa: E402
-from tinyinfer.models.qwen3_custom import build_ops  # noqa: E402
+from tinyinfer.ops import build_ops  # noqa: E402
 
 rope = build_ops({"rope"})["rope"]
 assert rope is not qwen3_ref.apply_rope, "CUDA kernel did not load"

@@ -8,7 +8,7 @@ import sys
 import torch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../python"))
-from tinyinfer.models.qwen3_custom import TORCH_OPS, build_ops  # noqa: E402
+from tinyinfer.ops import TORCH_OPS, build_ops  # noqa: E402
 
 kv_write = build_ops({"kv_write"})["kv_write"]
 assert kv_write is not TORCH_OPS["kv_write"], "CUDA kernel did not load"

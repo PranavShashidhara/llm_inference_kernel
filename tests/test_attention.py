@@ -8,7 +8,7 @@ import sys
 import torch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../python"))
-from tinyinfer.models.qwen3_custom import attention_ref, build_ops  # noqa: E402
+from tinyinfer.ops import attention_ref, build_ops  # noqa: E402
 
 attn = build_ops({"attention"})["attention"]
 H, KVH, D = 16, 8, 128          # Qwen3-1.7B

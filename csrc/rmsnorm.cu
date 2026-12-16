@@ -2,7 +2,7 @@
 // Matches qwen3_ref.rmsnorm. Called with x = [S, D] (layer norms) and [S, heads, head_dim]
 // (QK-norm), so the launcher flattens everything but the last dim into rows.
 //
-// This file is compiled on demand by python/tinyinfer/models/qwen3_custom.py (build_ops).
+// This file is compiled on demand by python/tinyinfer/ops.py (build_ops).
 // Contract: define a function named like the op ("rmsnorm") and export it with PYBIND11_MODULE.
 #include <torch/extension.h>
 #include <cuda_fp16.h>

@@ -44,7 +44,7 @@ class Qwen3Config:
             head_dim=c.get("head_dim", c["hidden_size"] // c["num_attention_heads"]),
             intermediate_size=c["intermediate_size"],
             rms_norm_eps=c["rms_norm_eps"],
-            rope_theta=c["rope_theta"],
+            rope_theta=c.get("rope_theta") or c["rope_parameters"]["rope_theta"],  # transformers 5 nests it
             vocab_size=c["vocab_size"],
             tie_word_embeddings=c.get("tie_word_embeddings", False),
             max_position_embeddings=c["max_position_embeddings"],
@@ -151,7 +151,7 @@ class Qwen3Ref:
 
     @torch.no_grad()
     def forward(self, input_ids: torch.Tensor, positions: torch.Tensor | None = None,
-                cache: dict | None = None, return_hidden: bool = False):
+                cache: dict | None = None, return_hidden: bool = False, last_only: bool = False):
         """input_ids: [seq] (single sequence). Returns logits [seq, vocab] (and, if asked,
         a dict with the residual stream after the embedding and after each layer, plus the
         per-layer max |x| for the fp16 range check).
@@ -177,6 +177,8 @@ class Qwen3Ref:
                 hidden["layers"].append(x)
                 hidden["absmax"].append(x.abs().max().item())
 
+        if last_only:  # generation only needs the last position: skip the lm_head on the rest
+            x = x[-1:]
         x = rmsnorm(x, w["model.norm.weight"], c.rms_norm_eps)
         logits = self._linear(x, self.lm_head)
         return (logits, hidden) if return_hidden else logits
