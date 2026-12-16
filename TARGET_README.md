@@ -109,7 +109,6 @@ Background reading under `docs/`:
 - [`docs/llm-methods/`](docs/llm-methods/README.md): architectures, attention variants, RoPE, MoE, training recipes, model families
 - [`docs/inference/`](docs/inference/README.md): prefill vs decode, KV cache, batching, attention kernels, quantization, speculative decoding, parallelism
 - [`docs/distributed-training/`](docs/distributed-training/README.md): memory math, DP, ZeRO/FSDP, TP, PP, EP/CP, FP8, communication, reliability
-- [`docs/compiler/`](docs/compiler/README.md): compiler and lowering notes
 
 ## Correctness policy
 

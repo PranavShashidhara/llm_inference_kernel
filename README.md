@@ -96,7 +96,6 @@ csrc/                     CUDA kernels (rmsnorm.cu, GEMM.cu), each a PyTorch ext
 tests/                    per-kernel correctness tests and benchmarks
 src/practice.py           scratch practice file
 docs/                     study notes and kernel write-ups
-practice/                 scratch notes
 (planned) bench/          kernel and end-to-end benchmarks, baseline runners
 (planned) LEARNING_LOG.md predictions and surprises per section
 ```
@@ -109,7 +108,6 @@ practice/                 scratch notes
 - [`docs/llm-methods/`](docs/llm-methods/README.md): architectures, attention variants, RoPE, MoE, training recipes, model families
 - [`docs/inference/`](docs/inference/README.md): prefill vs decode, KV cache, batching, attention kernels, quantization, speculative decoding, parallelism
 - [`docs/distributed-training/`](docs/distributed-training/README.md): memory math, DP, ZeRO/FSDP, TP, PP, EP/CP, FP8, communication, reliability
-- [`docs/compiler/`](docs/compiler/README.md): compiler and lowering notes
 
 ## Correctness policy
 
